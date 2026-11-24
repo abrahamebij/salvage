@@ -4,46 +4,65 @@ This is the living project status and change log for Salvage. Every project chan
 
 ## Current position
 
-- **Current phase:** Phase 8 — Implement the deterministic verifier (reopened after review)
-- **Status:** Corrected and re-tested in a sandbox (21 tests, `tsc` clean). Phase 3 gate still needs a recorded run on the user's own laptop.
-- **Last updated:** 2026-11-17
-- **Next gate:** (1) Run Diagnostics on the user's laptop in all four modes and record the result in this log. (2) Approve the corrected Phase 8, then Phase 9.
+- **Plan:** image-to-3D plan (`docs/salvage-project-brief.md`, `docs/phases.md`). The earlier parametric-template plan is archived in `docs/archive/`.
+- **Current phase:** Phase 3 gate (record the on-device result), then Phase 4 — Realign the app to the image-to-3D brief.
+- **Status:** Documents rewritten on 2026-11-18. No code has been changed for the new plan yet. The parametric code is still in the repository until Phase 4.
+- **Last updated:** 2026-11-18
+- **Next gate:** (1) Run Diagnostics on the user's laptop in all four modes, include an image input test, and record the result here. (2) Approve the new brief and phases, including the scope decisions in section 9 of the brief. (3) Approve Phase 4.
 
 ## Phase progress
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Confirm the inputs and technical decisions | Complete |
+| 0 | Confirm the inputs and technical decisions | Complete (addendum pending) |
 | 1 | Create the application shell | Complete |
 | 2 | Build the Capture flow | Complete |
-| 3 | Add Firebase and App Check wiring | Reopened: App Check fixed, on-device result not yet recorded |
-| 4 | Define the domain model and template schemas | Complete |
-| 5 | Implement parametric geometry | Revised (knob bore, clip barb, bracket fillet) |
-| 6 | Build the Three.js Workbench viewer | Complete |
-| 7 | Implement STL export without gating | Revised (export screen now reads the verifier) |
-| 8 | Implement the deterministic verifier | Revised, awaiting approval |
-| 9 | Add measurement and provenance workflows | Not started |
-| 10 | Add export gating, overrides, and honest limitations | Not started |
-| 11 | Implement AI tasks and routing | Not started |
-| 12 | Complete the processing history and sample workflow | Not started |
+| 3 | Add Firebase and App Check wiring | Reopened: on-device result not yet recorded |
+| 4 | Realign the app to the image-to-3D brief | Not started |
+| 5 | Guided capture and measurement input | Not started |
+| 6 | Hybrid AI validation and the routing ledger | Not started |
+| 7 | Reconstruction seam: provider interface and mock | Not started |
+| 8 | Live reconstruction provider (user-led, gated) | Not started (waiting for the user's API decision) |
+| 9 | Model intake, cleanup, and scaling | Not started |
+| 10 | Model checks | Not started |
+| 11 | Interactive preview | Not started |
+| 12 | Export, gating, and honest limitations | Not started |
 | 13 | Design, accessibility, and resilience pass | Not started |
-| 14 | Evaluation and threshold tuning | Not started |
+| 14 | Evaluation | Not started |
 | 15 | Documentation, deployment, and freeze | Not started |
+
+### Archived (parametric-template plan, old Phases 4 to 10)
+
+Built and revised, then superseded on 2026-11-18: domain model and template schemas, parametric geometry (knob, clip, bracket), the template Workbench, STL export, the template verifier, and the export gating. Code is tagged `parametric-templates-v1` when Phase 4 removes it. The generic parts (STL exporter, topology and overhang checks, mesh probing, export gating pattern) are reused.
 
 ## Open decisions and inputs
 
 - [x] Confirm the current Firebase AI Logic web SDK API and supported inference mode names.
 - [x] Confirm how the web SDK exposes the actual inference source.
-- [ ] Confirm the cloud model. `gemini-2.0-flash` was shut down on June 1, 2026. `gemini-2.5-flash` still answers on the Gemini Developer API but is re-routed to `gemini-3.5-flash-lite` from Dec 1, 2026 (judging window). `.env.example` now says `gemini-3.5-flash-lite`. Change the model in the local `.env` and test with Diagnostics > Only In Cloud.
-- [x] Provide Firebase project configuration values (provided & configured in `.env`).
-- [ ] Provide the App Check reCAPTCHA site key. In dev, App Check now starts in debug mode without it: register the debug token printed in the console. A production build without a key reports App Check as OFF.
-- [ ] Record the on-device result: Diagnostics > Prefer On Device on the user's laptop (actual source, latency, App Check state).
+- [ ] Confirm the cloud model. `gemini-2.0-flash` was shut down on June 1, 2026. `gemini-2.5-flash` still answers on the Gemini Developer API but is re-routed to `gemini-3.5-flash-lite` from Dec 1, 2026 (judging window). `.env.example` says `gemini-3.5-flash-lite`. Change the model in the local `.env` and test with Diagnostics > Only In Cloud.
+- [x] Provide Firebase project configuration values (provided and configured in `.env`).
+- [ ] Provide the App Check reCAPTCHA site key. In dev, App Check starts in debug mode without it: register the debug token printed in the console. A production build without a key reports App Check as OFF.
+- [ ] Record the on-device result: Diagnostics > Prefer On Device on the user's laptop (actual source, latency, App Check state), plus an image input test.
 - [x] Approve and install initial package list (`lucide-react`, `clsx`, `tailwind-merge`, and `firebase`).
-- [ ] Provide 3–5 real demo photos. The current sample loader draws synthetic images with the part name written on them, so a vision model can read the answer from the image. Placeholder only.
-- [ ] Provide 10–15 evaluation photos or close stand-ins.
-- [x] Approve and install Phase 5 packages (`manifold-3d`, `three`, `@types/three`).
+- [x] Approve and install geometry packages (`manifold-3d`, `three`, `@types/three`). Decide in Phase 4 whether `manifold-3d` stays.
+- [ ] Approve the new brief and the scope decisions in section 9 of the brief (anonymous auth, hosted API instead of self-hosted GPU, COLMAP/Open3D/OpenCASCADE/STEP/Firestore cut).
+- [ ] Choose the reconstruction provider and supply access (user-led, Phase 8). Read the provider's license, terms, price and limits first. Hunyuan3D's license has not been checked.
+- [ ] Provide 3 to 5 real sample part photo sets with a ruler or reference object in frame, with their real measurements.
+- [ ] Provide one pre-generated sample reconstruction per sample part, so the demo works without a paid call.
+- [ ] Provide 10 to 15 evaluation photo sets or close stand-ins.
+- [ ] Decide the repair approach if many generated meshes are not watertight (Phase 9 gate).
 
 ## Change log
+
+Entries dated before 2026-11-18 use the old (parametric-template) phase numbers.
+
+### 2026-11-18
+
+- Change: Replaced the parametric-template plan with the image-to-3D plan from the new Salvage brief. Rewrote `docs/salvage-project-brief.md` and `docs/phases.md`, restructured this file, and archived the previous brief and phases in `docs/archive/`. Scope decisions against the new brief (full table in section 9 of the brief): Firebase Anonymous Auth kept instead of sign-in accounts; a hosted reconstruction API behind one serverless function replaces the self-hosted Python FastAPI and GPU service; COLMAP, Open3D, OpenCASCADE and STEP export are deferred or out of scope; Trimesh processing is replaced by in-browser processing, with repair as a gated decision; Firestore project history is deferred; the pipeline's "Next.js" is React and Vite. The Firebase AI Logic role is now photo triage and submission assessment with on-device-first routing and a visible routing ledger. The reconstruction provider is intentionally undecided, and Phase 7 builds the whole flow against a mock so work does not wait for it.
+- Phase: Planning. No code changed. Old Phases 4 to 10 are archived, new Phases 4 to 15 are defined.
+- Validation: Documents only. Provider facts used in planning, to be re-checked in Phase 8: TRELLIS.2 is MIT-licensed; hosted prices seen were about $0.10 per generation on PiAPI and about $0.82 per run on Replicate with waits of up to 10 minutes. Hunyuan3D's license was not checked.
+- Decision or approval needed: Approve the new brief and scope decisions. Run and record the Phase 3 gate. Approve Phase 4. The user is leading the reconstruction API choice (Phase 8).
+- Open item: Whether on-device Gemini Nano accepts several images in one call is unverified, so the plan uses one image per call.
 
 ### 2026-11-17
 

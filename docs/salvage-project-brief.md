@@ -1,170 +1,182 @@
-# Salvage: Build Brief
+# Salvage: Build Brief (image-to-3D)
 
-**One line:** Photos of a broken part in, a verified, printable replacement out. A small on-device model does the quick work offline, the cloud model only steps in when it is not sure, and deterministic geometry checks decide what can be exported.
+**One line:** Reconstruct what you cannot replace. Photos and measurements in, a correctly scaled, checked 3D model out. A small on-device model validates the submission offline, the cloud model only steps in when it is not sure, and deterministic geometry checks decide what is shown as passing.
+
+> This brief replaces the earlier parametric-template brief (knob, clip, bracket). The old brief and phases are kept in `docs/archive/` and the old code is tagged before it is removed (see Phase 4 in `docs/phases.md`).
 
 **Platform:** Web only, Chrome desktop (on-device inference is Chrome desktop only).
-**Stack:** React 19 + Vite + TypeScript, Tailwind v4, shadcn/ui, Framer Motion, three.js. Not Next.js. pnpm.
+**Stack:** React 19 + Vite + TypeScript, Tailwind v4, Three.js. Not Next.js. pnpm. Deploy on Vercel.
 **Targets (same build, three Devpost submissions):**
+
 | Hackathon | Deadline | Angle |
 |---|---|---|
-| #BuildHybridAI 2026 (Firebase AI Logic, $30K) | Nov 30 2026, 11:00pm GMT+1 | Hybrid inference is the core of the product |
-| Code for Change | Dec 2 2026, 2:00am GMT+1 | Repair over replace, less waste, affordable fixes for repair shops |
+| #BuildHybridAI 2026 (Firebase AI Logic, $30K) | Nov 30 2026, 11:00pm GMT+1 | Hybrid inference validates every submission, on-device first |
+| Code for Change | Dec 2 2026, 2:00am GMT+1 | Repair over replace, less waste, affordable fixes for households and repair shops |
 | LaunchPad Hacks | Dec 4 2026, 11:00pm GMT+1 | Real problem, working prototype, honest limits |
 
-**Internal freeze target: Nov 28.** The BuildHybridAI deadline is the binding one.
+**Feature freeze: Nov 28.** The BuildHybridAI deadline is the binding one. Nov 29 to 30 is fixes and submission only.
 
 ---
 
-## 0. Standing rules (apply to every stage)
+## 0. Standing rules (apply to every phase)
 
 - No `pnpm lint` or `pnpm build` without explicit sign-off.
-- No package installs without asking. At each stage, list the packages you want, why, and wait for approval.
-- No invented values. Firebase config, reCAPTCHA site key, cloud model names and any other constants must come from the user or from the official docs, checked at build time. If unknown, stop and ask. Use clearly marked placeholders in `.env.example`.
-- Do not let AI-estimated numbers present themselves as measured. See section 5.
-- Every stage ends with a short report and waits for approval before the next stage starts.
+- No package installs without asking. Each phase lists the packages it wants, why, and waits for approval.
+- No invented values. Firebase config, App Check site key, cloud model names, reconstruction provider names, API keys, prices and limits come from the user or from official docs checked at build time. If unknown, stop and ask. Use clearly marked placeholders in `.env.example`.
+- **The reconstruction provider is not chosen yet.** Do not pick one, create accounts, or call any paid API until the user approves a provider (Phase 8).
+- No secret ever ships to the browser. Provider keys live only in a serverless function.
+- AI never supplies dimensions. Every dimension comes from the user. AI output is labelled as an AI observation.
+- A generated mesh is not engineering geometry. Never label an output "verified accurate".
+- Every phase ends with a short report and waits for approval before the next phase starts.
 
 ## 1. Product
 
-**Users:** regular people repairing items at home, technicians, and repair shop owners who encounter small broken parts that are discontinued or too expensive to replace or import. The experience should be approachable to someone without specialist fabrication knowledge while still supporting professional repair workflows.
+**Users:** technicians and repair shops, small manufacturers and 3D-printing businesses, and individuals repairing household items.
 
-**Scope (small non-electrical mechanical and plastic parts):** three parametric templates only.
-1. **Control knob** (appliance knob with shaft bore)
-2. **Snap clip**
-3. **L-bracket**
+**Scope:** small, non-electrical mechanical and plastic components.
 
-No free-form image-to-3D. The AI picks the template and fills its parameters. The browser builds the model and checks it.
-
-**Output:** binary STL only. No STEP.
-
-**What it must be honest about:** geometry-valid is not load-tested. The UI says so wherever export happens.
+**Promise (and its limit):** Salvage guides a person from "I have a broken part" to "I have a correctly scaled, inspected 3D model I can print or hand to a workshop". It does not promise a fit-critical replacement. Hidden geometry, tolerances and material properties cannot be recovered from photographs.
 
 ## 2. User flow
 
-1. **Capture:** upload 3 to 6 photos (PNG or JPEG). A "Load sample part" button loads bundled demo photos so judges can try without their own.
-2. **Analyse:** AI checks photo quality, identifies the part class, picks a template, proposes parameters, lists what it cannot know.
-3. **Measure:** user enters caliper measurements for every field the AI flagged as needed. Each value shows where it came from (see section 5).
-4. **Workbench:** 3D viewer in the center, parameters on the left, verifier results on the right, routing ledger at the bottom. Edits re-run the checks live.
-5. **Export:** STL download, gated by the verifier (section 6), with the limitations notice.
-6. **How it was processed:** a screen listing every AI call in order: task, on-device or cloud, latency, whether it was escalated and why.
+Six steps in the top navigation:
 
-No accounts, no database, no backend. State lives in memory. Firebase is used only for AI Logic and App Check.
+1. **Capture:** upload 3 to 6 photos (PNG or JPEG) with guidance on which angles are needed, a reference object or ruler in frame, and an optional description. "Load sample part" loads bundled real sample photos.
+2. **Validate:** AI checks each photo and the whole submission. Output is one of: ready, needs recapture (with specific instructions), or rejected (with the reason).
+3. **Measure:** the user enters real dimensions (units, which dimension, how it was measured) and the reference object size. AI judges whether the measurements are sufficient and says what else is needed.
+4. **Reconstruct:** the submission goes to the reconstruction provider as an asynchronous job, with visible progress, failure and retry states.
+5. **Preview:** inspect the model (rotate, zoom, pan), see its dimensions, compare it with the original photos, read the check results.
+6. **Export:** STL for printing, GLB for sharing. The limitations notice is always visible.
+
+A "How it was processed" screen lists every AI call and what happened to it.
 
 ## 3. Hybrid AI architecture (the heart of the BuildHybridAI entry)
 
-**SDK:** Firebase AI Logic web SDK (`firebase/ai`): `getAI`, `getGenerativeModel`, `GoogleAIBackend`, `InferenceMode`. Cloud backend: Gemini Developer API.
+**SDK:** Firebase AI Logic web SDK (`firebase/ai`). Cloud backend: Gemini Developer API.
 
-**Inference modes** (check current names in the docs before using): `PREFER_ON_DEVICE`, `PREFER_IN_CLOUD`, `ONLY_ON_DEVICE`, `ONLY_IN_CLOUD`.
+**Inference modes:** `PREFER_ON_DEVICE`, `PREFER_IN_CLOUD`, `ONLY_ON_DEVICE`, `ONLY_IN_CLOUD`. Check current names in the docs before using them.
 
-**Known constraints of on-device inference on web (from the Firebase docs):**
+**Known constraints of on-device inference on web (Firebase docs):**
 - Chrome on desktop only, Chrome 139 or newer.
-- Multimodal input needs the flag `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` enabled, then a Chrome restart.
-- Image inputs on-device: PNG and JPEG only. Convert anything else (HEIC, WebP) in the browser before sending.
+- Multimodal input needs `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` enabled, then a restart.
+- On-device image inputs: PNG and JPEG only. Convert anything else in the browser first.
 - Single-turn text generation only. No chat sessions. Structured output is supported.
 - The model may need to download on first use.
 - App Check is required. Debug tokens are accepted for the hackathon submission.
-- To let end users try on-device without the flag, a Prompt API Chrome origin trial token exists. Optional. The cloud fallback means judges without it still get a working app.
+- Whether one on-device call may take several images is unverified. **Design one image per call.**
+- An optional Prompt API origin trial token lets end users try on-device without the flag. The cloud fallback means judges without it still get a working app.
 
-**Cloud model name:** do not assume one. Look up the currently supported cloud-hosted model names in the Firebase AI Logic docs, propose one, and wait for approval.
+**Cloud model:** never hard-coded. It comes only from `VITE_FIREBASE_CLOUD_MODEL`. Choose from the Firebase "supported models" page. Notes as of Nov 18 2026: `gemini-2.0-flash` is retired; `gemini-2.5-flash` still answers but is re-routed to `gemini-3.5-flash-lite` from Dec 1 2026.
 
-**Three single-turn structured calls** (each returns JSON validated against a schema):
+**Two structured, single-turn tasks:**
 
 | Task | Input | Output |
 |---|---|---|
-| A. Photo triage | one photo | usable yes/no, blur, framing, whether a scale reference is visible, which angle it covers |
-| B. Part identification | the usable photos | part class, chosen template (knob, clip, bracket, or none), confidence, damage notes |
-| C. Parameter extraction | photos + chosen template + any user measurements | template parameters, each with a source tag, confidence, and a list of measurements still needed |
+| A. Photo triage (one call per photo) | one photo | is a physical component visible, is it obstructed, blur, framing, which angle it covers, whether a scale reference is visible, visible damage or missing sections, confidence |
+| B. Submission assessment (text only, over the Task A results, the description and the measurements) | structured results, no images | ready / needs recapture / rejected, which required views are missing, whether the measurements are sufficient and what else to measure, damage notes, the hand-off object for reconstruction, specific user instructions |
 
-**Routing policy (initial defaults, tune against the eval):**
+**Deterministic cross-checks (code, not AI):** image resolution and a simple sharpness metric are computed in the browser. If the model says a photo is sharp but the metric disagrees, the on-device answer is rejected and escalated. Required-angle coverage is also counted in code. The hero image(s) sent to reconstruction are chosen by code from Task A scores.
+
+**Routing policy (initial defaults, tune against the evaluation):**
 1. Call with `PREFER_ON_DEVICE`.
-2. Accept the on-device result only if: the JSON passes schema validation, the self-reported confidence is at least 0.7, and every numeric parameter is inside the template's sane range.
+2. Accept the on-device result only if the JSON passes schema validation, self-reported confidence is at least 0.7, and the deterministic cross-checks agree.
 3. Otherwise escalate: repeat the same call with `ONLY_IN_CLOUD` and record the reason.
-4. If the cloud call also fails or the result is below threshold, do not guess. Show the "not enough information" state and ask the user for more photos or measurements.
+4. If the cloud call also fails or stays below threshold, do not guess. Show the "not enough information" state with the next action.
 
-**Routing ledger (must be visible in the UI, not only in logs):** for each call, store task, mode requested, source that actually ran it, latency, accepted or escalated, escalation reason. Show a running summary in the Workbench: calls kept on-device, calls escalated, total latency. On Android the SDK exposes which source answered (`inferenceSource`); confirm the web SDK exposes the equivalent. If it does not, detect the source another way and tell the user before building around it.
+**Routing ledger (visible in the UI, not only in logs):** for each call store task, mode requested, source that actually ran it, latency, accepted or escalated, escalation reason. Show a running summary and the "How it was processed" screen. The source the SDK reports for each call is what the ledger shows; Diagnostics already surfaces it, and the real result must be recorded in the Phase 3 gate.
 
-## 4. Parametric templates
+## 4. Reconstruction (provider-agnostic)
 
-Each template is a pure function from parameters to geometry, built with a WASM CSG kernel in the browser. Candidate: `manifold-3d`. Verify it on npm and propose it at the install gate. Parameters below are a starting point. Adjust after review.
+- The browser talks to a `ReconstructionProvider` interface: submit job, poll status, fetch result. A **mock provider** (bundled sample model) lets the whole app be built and demoed before any real provider exists.
+- The real provider is chosen later by the user. Candidates seen so far: hosted TRELLIS.2 (the model is MIT-licensed; hosted prices seen: about $0.10 per generation on PiAPI, about $0.82 per run on Replicate, with waits of up to 10 minutes). Hunyuan3D's license has not been checked and must be read before it is considered.
+- Provider calls go through one serverless function that holds the key, creates the job, and returns status. Per-user and per-day limits apply. Cost is paid by the project, so a pre-generated sample set must always work without any paid call.
+- Input to the provider is the chosen hero image(s) and nothing else. The provider's output is a mesh (GLB expected).
 
-- **Knob:** outer diameter, height, shaft bore diameter, shaft bore depth, D-flat width, D-flat depth, pointer notch on/off, grip style (smooth or knurled).
-- **Snap clip:** width, thickness, arm length, hook depth, hook angle, gap.
-- **L-bracket:** leg A length, leg B length, width, thickness, hole diameter, hole count and spacing, fillet radius.
+## 5. Model processing and scaling (in the browser)
 
-Each parameter has: unit (mm), min, max, default, and a flag for whether it is mating-critical (a bore, a hole, a snap fit). Mating-critical parameters must be user-measured before export.
+- Load the GLB, extract the mesh, merge duplicate vertices.
+- Remove small floating pieces, keeping the main body, and log what was removed.
+- Orient the model upright, resting on the print bed, in millimetres.
+- **Scale from the user's measurements:** choose one measured dimension as the scale reference, scale the model uniformly, then compare the other measured dimensions. If proportions disagree beyond a tolerance, say so plainly: the generated shape does not match what the user measured.
+- Mesh repair is a decision gate. If a mesh is not watertight and cannot be repaired in the browser, report it. Any server-side repair (for example a Python Trimesh function) needs user approval.
 
-## 5. Measurement and provenance
+## 6. Checks (deterministic code, no AI)
 
-Every dimension carries a source tag shown as a small chip next to the value:
-- **Measured:** typed in by the user.
-- **Estimated:** proposed by the AI from photos.
-- **Default:** template default.
+Blocking, shown with pass, fail or not applicable:
+- Closed, manifold mesh.
+- A single connected body (after removing floating pieces).
+- Overall size matches the measured dimensions within tolerance. Not applicable until measurements exist, never a silent pass.
+- Proportions match the measured dimensions within tolerance.
+- Triangle count and size are within printing and rendering limits.
 
-Rules:
-- An AI-estimated value never silently becomes Measured.
-- Mating-critical parameters left as Estimated or Default block export until the user confirms or changes them.
-- The AI's "what I still need" list drives the Measure screen.
-
-## 6. Verifier (deterministic code, no AI)
-
-Runs on every parameter change. Results are listed with pass, fail, or not applicable.
-
-Blocking checks (export disabled until they pass):
-- Mesh is watertight and manifold.
-- Bounding box matches the user-measured overall dimensions within a tolerance (default 0.5 mm, configurable).
-- Mating-critical features exist and match their measured values (bore, holes, hooks).
-- Minimum wall thickness at least 1.2 mm (default, configurable).
-
-Warning checks (shown, do not block):
+Warnings:
 - Thin features near the printable limit.
-- Overhang or bridge risk flagged by simple geometry rules.
+- Simple overhang and bridge risk in the exported orientation.
 
-**Override:** a user may export past a failing blocking check only after an explicit confirmation, and the STL filename and the export record note the override.
+What the checks do **not** claim: that bores, holes, hooks or fits are correct. A passing result means "scaled, closed and consistent with your measurements", not "will fit".
 
-**Export notice (always shown):** "Geometry checks passed. This is not a load-tested or mechanically verified part."
+## 7. Preview and export
 
-## 7. Design constraints (frontend)
+- Preview: rotate, zoom, pan, reset, dimension readout on the model, side-by-side with the original photos, check results beside it.
+- Export STL (binary, millimetres) and GLB. STEP is out of scope.
+- Export is blocked while blocking checks fail unless the user ticks an explicit override. The file name states the override. The notice "Geometry checks passed. This is not a load-tested or mechanically verified part." is always shown with the result of the checks.
 
-- Dark mode, one primary color only (a warm amber). Everything else is neutral (charcoal, graphite, off-white).
-- No secondary or tertiary brand colors. Danger, warning and success colors appear only inside verifier results and genuine error states, and nowhere else.
-- Desktop-first (Chrome desktop), sensible at narrower widths.
-- Measurements and parameter values in a monospace face. UI text in a grotesque sans. Not Inter.
-- No purple gradients, no generic 3D blobs, no stock imagery, no excessive rounded cards, no unnecessary glassmorphism.
-- No external design tool output and no logo asset are supplied. Design the UI directly from these constraints. Use the plain text name "Salvage" in the header and a simple placeholder favicon until a logo is provided.
-- Layout: a persistent top bar with the five steps (Capture, Analyse, Measure, Workbench, Export). The Workbench is a three-column tool layout (parameters, 3D viewport, verifier) with the routing ledger as a bottom strip. Avoid a marketing-style landing page. The app opens straight into Capture.
+## 8. Architecture
 
-## 8. Staged plan (approve each stage before the next)
+```
+Browser (React, Vite, Three.js)
+  Capture -> Validate (Firebase AI Logic: on-device first, cloud fallback)
+          -> Measure -> Reconstruct -> Preview -> Export
+  Firebase Anonymous Auth, Firebase Storage (uploaded photos), App Check
+        |
+        v
+Serverless function (Vercel, holds the provider key)
+        |
+        v
+Reconstruction provider (chosen later; mock until then)
+```
 
-| Stage | Target | Contents |
+- **Auth:** Firebase Anonymous Auth only, for per-user limits without sign-in friction.
+- **Storage:** Firebase Storage for uploaded photos and results, with rules scoped to the user.
+- **No Firestore, no sign-in accounts, no self-hosted GPU, no FastAPI service.** Project history is not built.
+
+## 9. Scope decisions against the original v2 brief
+
+| Item in the original brief | Decision | Reason |
 |---|---|---|
-| 0 | Nov 16 to 17 | Vite + React + Tailwind scaffold. Firebase project wiring with App Check (debug token locally). One hello-hybrid call using `PREFER_ON_DEVICE`, showing which source answered. Report whether on-device actually runs on the user's laptop. |
-| 1 | Nov 18 to 20 | Three.js viewer, the three templates, parameter panel, STL export (no gating yet). |
-| 2 | Nov 21 to 22 | Verifier, provenance chips, export gating, override flow, limitations notice. |
-| 3 | Nov 23 to 25 | AI tasks A, B, C with schemas, the routing policy, the routing ledger and the "How it was processed" screen. Sample part loader. |
-| 4 | Nov 26 to 27 | Design pass against section 7: spacing, type hierarchy, empty and error states. Accessibility pass (contrast, focus states, keyboard). |
-| 5 | Nov 28 | Freeze. README, license, deploy, a small recorded eval, submission checklist. Nov 29 to 30 is buffer only. |
+| User authentication (essential) | Kept, as Anonymous Auth | Per-user limits, no friction for judges |
+| Python FastAPI + GPU infrastructure | Replaced by a hosted API behind one serverless function | 12 days, no GPU ops, free-to-use rule |
+| COLMAP, Open3D | Deferred | Needs many sharp photos and a GPU; fragile |
+| OpenCASCADE and STEP export | Out of scope | A generated mesh is not a clean CAD solid |
+| Trimesh mesh processing | Replaced by in-browser processing | No server needed; repair is a gated decision |
+| Firestore project records and history | Deferred | Secondary in the brief; not needed for the demo |
+| Multi-view reconstruction | Single best view first | Provider input is decided in Phase 8 |
+| GLB export | Kept | Cheap with Three.js |
+| "Next.js application" in the pipeline | React + Vite | Stated stack |
 
-**Stage 0 is a gate.** If on-device inference cannot run on the user's machine, stop and report before building anything else.
+Anything in this table can be reversed by the user; each reversal must be logged in `docs/status.md`.
 
-## 9. Small eval (feeds the README and the routing thresholds)
+## 10. Honest limitations (must appear in the README and the app)
 
-The user supplies 10 to 15 photos of real broken parts (or close stand-ins). Run tasks A to C on each and record, per call: on-device accepted, escalated to cloud, failed. Report the percentages and a few failure examples in the README. Treat it as a smoke test, not a benchmark, and say so.
+- Photographs cannot reveal hidden geometry, exact dimensions, material or tolerances.
+- A visually plausible mesh is not a functional replacement. Fit-critical sizes must be measured and checked by the user.
+- Generated meshes can invent or distort features, especially on damaged or occluded parts.
+- Passing the checks means the model is scaled, closed and consistent with your measurements. It does not mean it will fit or carry load.
+- On-device inference works only in Chrome desktop with specific setup. Otherwise validation runs in the cloud.
+- Results vary by part. The demo uses parts that reconstruct well.
 
-## 10. Repository requirements (BuildHybridAI)
+## 11. Repository requirements (BuildHybridAI)
 
-- Public GitHub repo under @abrahamebij with an open source license file visible in the About section (Apache 2.0 preferred).
-- Firebase AI Logic must be imported and actually called at runtime in the code, not only named in the README.
-- README sections: what it does, the hybrid routing design, how to enable on-device inference in Chrome (version, flag, restart), how to run locally, "Built during the hackathon" (everything is new; list third-party libraries and assets), "What it does not do yet" (see below), the eval results.
-- Credit AI assistance in the README (LaunchPad asks for it).
-- A hosted URL for judging. Register the deployed domain with App Check.
-- No private credentials in the repo.
+- Public GitHub repo under @abrahamebij with an open source license visible in About (Apache 2.0 preferred).
+- Firebase AI Logic is imported and actually called at runtime.
+- README: what it does, the hybrid routing design, Chrome on-device setup (version, flag, restart), local setup, third-party libraries, models and assets (with licenses), "Built during the hackathon", "What it does not do yet", evaluation results, AI assistance credit.
+- Hosted URL for judging, domain registered with App Check. No credentials in the repo.
+- "Built during the hackathon" must state plainly that the earlier parametric-template work was replaced, and list what was reused.
 
-**"What it does not do yet" must say at least:**
-- Three templates only, no free-form reconstruction.
-- Photos cannot reveal hidden geometry, exact dimensions or material, so mating-critical sizes need caliper input.
-- Passing geometry checks does not mean a part is safe under load.
-- On-device inference works in Chrome desktop with specific setup. Otherwise everything runs in the cloud.
+## 12. Items the user must supply
 
-## 11. Items the user must supply
-
+- Reconstruction provider decision, account and key (Phase 8; the user is leading this).
 - Firebase project config values and the App Check reCAPTCHA site key.
-- 3 to 5 sample photos for the demo part, and 10 to 15 for the eval.
+- 3 to 5 real sample part photo sets (with a ruler or reference object in frame) and 10 to 15 for the evaluation.
+- Real measurements for each sample part.
+- One pre-generated sample reconstruction per sample part, so the demo works without a paid call.
