@@ -1,16 +1,15 @@
-import type { GeneratedGeometry } from "./types";
-import type { TemplateId } from "../types";
+import type { MeshData } from "./types";
 
 /**
- * Serializes GeneratedGeometry into a standard binary STL format.
+ * Serializes a MeshData into a standard binary STL format.
  * Structure:
  * - 80 bytes: Header
  * - 4 bytes: Triangle count (uint32, little-endian)
  * - N * 50 bytes: Per triangle [Normal (3x float32), V1 (3x float32), V2 (3x float32), V3 (3x float32), attr (uint16)]
  */
 export function geometryToBinaryStl(
-  geometry: GeneratedGeometry,
-  headerText: string = "Salvage 3D - Printable Replacement Part"
+  geometry: MeshData,
+  headerText: string = "Salvage 3D - Replacement Part Model",
 ): Uint8Array {
   const triangleCount = geometry.triangleCount;
   const bufferSize = 84 + triangleCount * 50;
@@ -92,12 +91,17 @@ export function downloadStl(stlBytes: Uint8Array, filename: string): void {
  * Generates a deterministic, human-readable filename for the export
  */
 export function generateStlFilename(
-  templateId: TemplateId,
+  label: string,
   dimensions: [number, number, number],
-  isOverride: boolean = false
+  isOverride: boolean = false,
 ): string {
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const [x, y, z] = dimensions.map((d) => Math.round(d));
   const tag = isOverride ? "_OVERRIDE" : "_geometry-checked";
-  return `salvage_${templateId}_${x}x${y}x${z}mm_${dateStr}${tag}.stl`;
+  const safeLabel =
+    label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "part";
+  return `salvage_${safeLabel}_${x}x${y}x${z}mm_${dateStr}${tag}.stl`;
 }

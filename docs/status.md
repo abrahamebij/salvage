@@ -5,10 +5,10 @@ This is the living project status and change log for Salvage. Every project chan
 ## Current position
 
 - **Plan:** image-to-3D plan (`docs/salvage-project-brief.md`, `docs/phases.md`). The earlier parametric-template plan is archived in `docs/archive/`.
-- **Current phase:** Phase 3 gate (record the on-device result), then Phase 4 — Realign the app to the image-to-3D brief.
-- **Status:** Documents rewritten on 2026-11-18. No code has been changed for the new plan yet. The parametric code is still in the repository until Phase 4.
+- **Current phase:** Phase 4 — Realign the app to the image-to-3D brief (complete, awaiting approval). The Phase 3 gate (on-device result) is still open.
+- **Status:** The app now has the six-step structure and the new domain model. All parametric-template code has been removed. Reconstruction, preview and export are empty states until later phases.
 - **Last updated:** 2026-11-18
-- **Next gate:** (1) Run Diagnostics on the user's laptop in all four modes, include an image input test, and record the result here. (2) Approve the new brief and phases, including the scope decisions in section 9 of the brief. (3) Approve Phase 4.
+- **Next gate:** (1) Run Diagnostics on the user's laptop in all four modes, include an image input test, and record the result here. (2) Approve the scope decisions in section 9 of the brief. (3) Approve Phase 4 and the `manifold-3d` removal. (4) Approve Phase 5.
 
 ## Phase progress
 
@@ -18,7 +18,7 @@ This is the living project status and change log for Salvage. Every project chan
 | 1 | Create the application shell | Complete |
 | 2 | Build the Capture flow | Complete |
 | 3 | Add Firebase and App Check wiring | Reopened: on-device result not yet recorded |
-| 4 | Realign the app to the image-to-3D brief | Not started |
+| 4 | Realign the app to the image-to-3D brief | Complete (awaiting approval) |
 | 5 | Guided capture and measurement input | Not started |
 | 6 | Hybrid AI validation and the routing ledger | Not started |
 | 7 | Reconstruction seam: provider interface and mock | Not started |
@@ -44,7 +44,8 @@ Built and revised, then superseded on 2026-11-18: domain model and template sche
 - [ ] Provide the App Check reCAPTCHA site key. In dev, App Check starts in debug mode without it: register the debug token printed in the console. A production build without a key reports App Check as OFF.
 - [ ] Record the on-device result: Diagnostics > Prefer On Device on the user's laptop (actual source, latency, App Check state), plus an image input test.
 - [x] Approve and install initial package list (`lucide-react`, `clsx`, `tailwind-merge`, and `firebase`).
-- [x] Approve and install geometry packages (`manifold-3d`, `three`, `@types/three`). Decide in Phase 4 whether `manifold-3d` stays.
+- [x] Approve and install geometry packages (`manifold-3d`, `three`, `@types/three`).
+- [ ] Approve removing `manifold-3d`. Nothing in the app imports it any more. Mesh repair in Phase 9 may want it back, and the tag `parametric-templates-v1` keeps the old usage. Removing it is a package change, so it needs approval.
 - [ ] Approve the new brief and the scope decisions in section 9 of the brief (anonymous auth, hosted API instead of self-hosted GPU, COLMAP/Open3D/OpenCASCADE/STEP/Firestore cut).
 - [ ] Choose the reconstruction provider and supply access (user-led, Phase 8). Read the provider's license, terms, price and limits first. Hunyuan3D's license has not been checked.
 - [ ] Provide 3 to 5 real sample part photo sets with a ruler or reference object in frame, with their real measurements.
@@ -56,7 +57,15 @@ Built and revised, then superseded on 2026-11-18: domain model and template sche
 
 Entries dated before 2026-11-18 use the old (parametric-template) phase numbers.
 
-### 2026-11-18
+### 2026-11-18 (Phase 4)
+
+- Change: Restructured the app for the image-to-3D plan. Navigation is now six steps (Capture, Validate, Measure, Reconstruct, Preview, Export), defined once in `src/domain/steps.ts`. New domain model in `src/types/index.ts`: submission, measurement and reference object, photo views, the two AI result shapes, the reconstruction hand-off, routing ledger entry, reconstruction job, processed model and export record. New runtime validators in `src/domain/schemas.ts` for Task A (photo triage) and Task B (submission assessment): `confidence` is required, an unknown view is rejected, a recapture or rejection verdict must carry user instructions, and a "ready" verdict must agree with its own details. New screens: Validate, Reconstruct, Preview (viewport plus model checks panel), a shared screen frame, and a rewritten Export screen that takes a model and its check results (empty states until later phases, override flow kept). Removed: the knob, clip and bracket generators, template definitions, parameter panel, template Workbench and Analyse screens, the template-specific verifier, the manifold loader and converter, and the old template tests. Kept and trimmed: the STL exporter (now works on a plain mesh, filename takes a label), the topology check and mesh probing helpers, the viewport (renamed to preview, now takes a plain mesh), the Firebase wiring and Diagnostics. Rewrote `README.md` as a short placeholder. The sample photo loader and Capture screen are unchanged except for step names; Phase 5 replaces the sample set.
+- Phase: Phase 4 complete, awaiting approval.
+- Validation: `tsc -p tsconfig.app.json --noEmit` exits 0 and a production `vite build` completes in a scratch copy with dependencies installed. `tsx --test tests/*.test.ts`: 18 of 18 pass (validators, topology, ray casting, containment, overhang clusters, STL layout and filename). NOT tested: the app in a browser, Firebase calls, on-device inference.
+- Decision or approval needed: Tag the repository `parametric-templates-v1` before applying these files. Approve Phase 4. Approve removing `manifold-3d`. The `test` script needs `tsx` as a dev dependency (install needs approval).
+- Open item: The sample photo loader still draws synthetic images with the part name written on them. Phase 5 replaces it.
+
+### 2026-11-18 (planning)
 
 - Change: Replaced the parametric-template plan with the image-to-3D plan from the new Salvage brief. Rewrote `docs/salvage-project-brief.md` and `docs/phases.md`, restructured this file, and archived the previous brief and phases in `docs/archive/`. Scope decisions against the new brief (full table in section 9 of the brief): Firebase Anonymous Auth kept instead of sign-in accounts; a hosted reconstruction API behind one serverless function replaces the self-hosted Python FastAPI and GPU service; COLMAP, Open3D, OpenCASCADE and STEP export are deferred or out of scope; Trimesh processing is replaced by in-browser processing, with repair as a gated decision; Firestore project history is deferred; the pipeline's "Next.js" is React and Vite. The Firebase AI Logic role is now photo triage and submission assessment with on-device-first routing and a visible routing ledger. The reconstruction provider is intentionally undecided, and Phase 7 builds the whole flow against a mock so work does not wait for it.
 - Phase: Planning. No code changed. Old Phases 4 to 10 are archived, new Phases 4 to 15 are defined.

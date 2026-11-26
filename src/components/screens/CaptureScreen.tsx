@@ -41,20 +41,17 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
 
       // Check mime type and extension
       const isPngOrJpg =
-        allowedTypes.includes(file.type) ||
-        /\.(png|jpe?g)$/i.test(file.name);
+        allowedTypes.includes(file.type) || /\.(png|jpe?g)$/i.test(file.name);
 
       if (!isPngOrJpg) {
         setErrorMessage(
-          `"${file.name}" was skipped. Only PNG and JPEG photos are supported.`
+          `"${file.name}" was skipped. Only PNG and JPEG photos are supported.`,
         );
         continue;
       }
 
       if (file.size > maxSizeBytes) {
-        setErrorMessage(
-          `"${file.name}" exceeds the 15MB size limit.`
-        );
+        setErrorMessage(`"${file.name}" exceeds the 15MB size limit.`);
         continue;
       }
 
@@ -74,7 +71,9 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
     const combined = [...photos, ...validFiles];
 
     if (combined.length > totalAllowed) {
-      setErrorMessage(`Maximum 6 photos allowed. Only the first ${totalAllowed} were retained.`);
+      setErrorMessage(
+        `Maximum 6 photos allowed. Only the first ${totalAllowed} were retained.`,
+      );
       onPhotosChange(combined.slice(0, totalAllowed));
     } else {
       onPhotosChange(combined);
@@ -114,7 +113,8 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
 
   const handleReplaceFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const index = replaceIndexRef.current;
-    if (index === null || !e.target.files || e.target.files.length === 0) return;
+    if (index === null || !e.target.files || e.target.files.length === 0)
+      return;
 
     const file = e.target.files[0];
     const allowedTypes = ["image/jpeg", "image/png"];
@@ -195,7 +195,8 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
             Capture Broken Part
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#9ea3b0]">
-            Upload 3 to 6 photos from multiple angles (top, underside, profile) with a coin or ruler for scale.
+            Upload 3 to 6 photos from multiple angles (top, underside, profile)
+            with a coin or ruler for scale.
           </p>
         </div>
 
@@ -206,18 +207,23 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
             disabled={isLoadingSample}
             className="inline-flex items-center space-x-2 px-3 py-1.5 text-xs font-medium rounded-md bg-[#212329] text-amber-400 hover:bg-[#2b2e37] border border-amber-500/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoadingSample ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${isLoadingSample ? "animate-spin" : ""}`}
+            />
             <span>{isLoadingSample ? "Loading..." : "Load Sample Part"}</span>
           </button>
 
-          <span className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded text-xs font-mono border ${countColor}`}>
+          <span
+            className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded text-xs font-mono border ${countColor}`}
+          >
             {hasMinimumPhotos ? (
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
             ) : (
               <Info className="w-3.5 h-3.5 text-amber-400" />
             )}
             <span>
-              {photos.length}/6 photos ({photos.length < 3 ? `need ${3 - photos.length} more` : "ready"})
+              {photos.length}/6 photos (
+              {photos.length < 3 ? `need ${3 - photos.length} more` : "ready"})
             </span>
           </span>
         </div>
@@ -253,7 +259,10 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
             </div>
             <div>
               <p className="text-sm font-medium text-[#f4f4f6]">
-                Drop photos here, or <span className="text-amber-400 underline underline-offset-2">browse</span>
+                Drop photos here, or{" "}
+                <span className="text-amber-400 underline underline-offset-2">
+                  browse
+                </span>
               </p>
               <p className="text-xs text-[#9ea3b0] mt-1 font-mono">
                 PNG or JPEG • 3 to 6 photos • Max 15MB each
@@ -321,7 +330,10 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
 
                 {/* Photo Metadata */}
                 <div className="p-2.5 flex items-center justify-between text-xs">
-                  <span className="truncate max-w-[180px] font-medium text-[#f4f4f6]" title={photo.name}>
+                  <span
+                    className="truncate max-w-[180px] font-medium text-[#f4f4f6]"
+                    title={photo.name}
+                  >
                     {photo.name}
                   </span>
                   <span className="text-[11px] font-mono text-[#9ea3b0] shrink-0 ml-2">
@@ -338,10 +350,15 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
       <div className="mt-8 pt-6 border-t border-[#2b2e37] flex items-center justify-between">
         <div className="text-xs text-[#9ea3b0]">
           {!hasMinimumPhotos && (
-            <span>Add at least {3 - photos.length} more {photos.length === 2 ? "photo" : "photos"} to proceed to Analyse.</span>
+            <span>
+              Add at least {3 - photos.length} more{" "}
+              {photos.length === 2 ? "photo" : "photos"} to proceed to Validate.
+            </span>
           )}
           {hasMinimumPhotos && (
-            <span className="text-emerald-400">Ready for hybrid triage and template identification.</span>
+            <span className="text-emerald-400">
+              Ready for hybrid photo validation.
+            </span>
           )}
         </div>
 
@@ -355,7 +372,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
               : "bg-[#212329] text-[#6b7280] border border-[#2b2e37] cursor-not-allowed"
           }`}
         >
-          <span>Proceed to Analyse</span>
+          <span>Proceed to Validate</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>

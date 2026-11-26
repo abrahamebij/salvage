@@ -1,6 +1,15 @@
 import React from "react";
 import type { AppStep } from "../types";
-import { Camera, Sparkles, Ruler, Box, Download, Activity } from "lucide-react";
+import { WORKFLOW_STEPS } from "../domain";
+import {
+  Camera,
+  Sparkles,
+  Ruler,
+  Layers,
+  Box,
+  Download,
+  Activity,
+} from "lucide-react";
 
 interface HeaderProps {
   currentStep: AppStep;
@@ -8,13 +17,17 @@ interface HeaderProps {
   onOpenDiagnostics: () => void;
 }
 
-const STEPS: Array<{ id: AppStep; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: "capture", label: "1. Capture", icon: Camera },
-  { id: "analyse", label: "2. Analyse", icon: Sparkles },
-  { id: "measure", label: "3. Measure", icon: Ruler },
-  { id: "workbench", label: "4. Workbench", icon: Box },
-  { id: "export", label: "5. Export", icon: Download },
-];
+const STEP_ICONS: Record<
+  AppStep,
+  React.ComponentType<{ className?: string }>
+> = {
+  capture: Camera,
+  validate: Sparkles,
+  measure: Ruler,
+  reconstruct: Layers,
+  preview: Box,
+  export: Download,
+};
 
 export const Header: React.FC<HeaderProps> = ({
   currentStep,
@@ -40,24 +53,31 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         <div className="flex items-center space-x-2">
-          <nav className="flex items-center space-x-1 sm:space-x-2" aria-label="Workflow Steps">
-            {STEPS.map((step) => {
-              const Icon = step.icon;
+          <nav
+            className="flex items-center space-x-1"
+            aria-label="Workflow Steps"
+          >
+            {WORKFLOW_STEPS.map((step, index) => {
+              const Icon = STEP_ICONS[step.id];
               const isActive = currentStep === step.id;
               return (
                 <button
                   key={step.id}
                   onClick={() => onSelectStep(step.id)}
                   aria-current={isActive ? "step" : undefined}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                  className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                     isActive
                       ? "bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/30 font-semibold"
                       : "text-[#9ea3b0] hover:text-[#f4f4f6] hover:bg-[#212329] border border-transparent"
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? "text-[#f59e0b]" : "text-[#9ea3b0]"}`} />
-                  <span className="hidden md:inline">{step.label}</span>
-                  <span className="md:hidden">{step.label.split(". ")[1]}</span>
+                  <Icon
+                    className={`w-3.5 h-3.5 ${isActive ? "text-[#f59e0b]" : "text-[#9ea3b0]"}`}
+                  />
+                  <span className="hidden lg:inline">{`${index + 1}. ${step.label}`}</span>
+                  <span className="lg:hidden">
+                    {isActive ? step.label : String(index + 1)}
+                  </span>
                 </button>
               );
             })}
