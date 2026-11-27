@@ -15,6 +15,8 @@ interface HeaderProps {
   currentStep: AppStep;
   onSelectStep: (step: AppStep) => void;
   onOpenDiagnostics: () => void;
+  onOpenProcessing: () => void;
+  aiCallCount: number;
 }
 
 const STEP_ICONS: Record<
@@ -33,6 +35,8 @@ export const Header: React.FC<HeaderProps> = ({
   currentStep,
   onSelectStep,
   onOpenDiagnostics,
+  onOpenProcessing,
+  aiCallCount,
 }) => {
   return (
     <header className="border-b border-[#2b2e37] bg-[#18191e]/90 backdrop-blur sticky top-0 z-50">
@@ -49,6 +53,13 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Activity className="w-3 h-3 text-amber-400" />
             <span>Hybrid AI Diagnostics</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenProcessing}
+            className="hidden md:inline-flex items-center space-x-1.5 text-xs font-mono px-2 py-0.5 rounded bg-[#212329] text-[#9ea3b0] border border-[#2b2e37] hover:text-[#f4f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          >
+            <span>How it was processed ({aiCallCount})</span>
           </button>
         </div>
 

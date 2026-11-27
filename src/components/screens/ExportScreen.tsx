@@ -5,6 +5,8 @@ import {
   downloadStl,
   generateStlFilename,
 } from "../../geometry";
+import { downloadBytes, meshToExportGlb } from "../../processing/glb";
+import type { ExportRecord } from "../../types";
 import type { VerificationSummary, VerifierRuleResult } from "../../verifier";
 import {
   Download,
@@ -22,12 +24,17 @@ interface ExportScreenProps {
   /** Results of the deterministic model checks. Null if the checks have not run. */
   verification: VerificationSummary | null;
   onBack: () => void;
+  /** Called after each download so the "How it was processed" screen can list it. */
+  onExported?: (record: ExportRecord) => void;
+  isSample?: boolean;
 }
 
 export const ExportScreen: React.FC<ExportScreenProps> = ({
   model,
   verification,
   onBack,
+  onExported,
+  isSample = false,
 }) => {
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,8 +71,30 @@ export const ExportScreen: React.FC<ExportScreenProps> = ({
         `Salvage STL - ${mesh.triangleCount} tris`,
       );
       downloadStl(stlBytes, filename);
+      onExported?.({
+        format: "stl",
+        filename,
+        overrideUsed: isOverride,
+        timestamp: new Date().toLocaleTimeString(),
+      });
       setDownloadSuccess(true);
       setTimeout(() => setDownloadSuccess(false), 4000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const glbName = filename.replace(/\.stl$/, ".glb");
+  const handleGlb = () => {
+    if (!mesh || !canDownload) return;
+    try {
+      downloadBytes(meshToExportGlb(mesh), glbName, "model/gltf-binary");
+      onExported?.({
+        format: "glb",
+        filename: glbName,
+        overrideUsed: isOverride,
+        timestamp: new Date().toLocaleTimeString(),
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -86,8 +115,9 @@ export const ExportScreen: React.FC<ExportScreenProps> = ({
           Export
         </h1>
         <p className="mt-2 text-sm text-[#9ea3b0] max-w-2xl">
-          Download your replacement part model. The binary STL file is in
-          millimeters and can be opened in Cura, PrusaSlicer, or Bambu Studio.
+          Download your model. The binary STL is in millimetres for slicers such
+          as Cura, PrusaSlicer or Bambu Studio. The GLB is for sharing and
+          viewing.
         </p>
       </div>
 
@@ -232,9 +262,24 @@ export const ExportScreen: React.FC<ExportScreenProps> = ({
                   : "Download Binary STL (.stl)"}
             </span>
           </button>
+          <button
+            type="button"
+            onClick={handleGlb}
+            disabled={!canDownload}
+            className="inline-flex items-center space-x-2 px-4 py-2 text-xs font-medium rounded-md bg-[#212329] text-[#f4f4f6] border border-[#2b2e37] hover:bg-[#2b2e37] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          >
+            <Download className="w-4 h-4" />
+            <span>Download GLB for sharing (.glb)</span>
+          </button>
           <span className="text-[11px] font-mono text-[#6b7280]">
-            Format: Binary STL • Units: mm
+            STL: binary, mm • GLB: metres, Y up
           </span>
+          {isSample && (
+            <span className="text-[11px] text-amber-300">
+              This is the bundled sample model, not a reconstruction of your
+              photos.
+            </span>
+          )}
         </div>
       </div>
 

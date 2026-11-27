@@ -36,10 +36,15 @@ export type LengthUnit = "mm" | "cm" | "in";
 export type MeasurementMethod = "caliper" | "ruler" | "tape" | "other";
 
 /** A dimension typed in by the user. AI never creates these. */
+/** Which side of the part's bounding box a measurement describes. Orientation-independent. */
+export type ExtentRank = "longest" | "middle" | "shortest";
+
 export interface Measurement {
   id: string;
   /** What was measured, in the user's words, for example "overall length". */
   label: string;
+  /** Which bounding-box side this is. Null means the user did not say, so it is never checked. */
+  appliesTo: ExtentRank | null;
   value: number;
   unit: LengthUnit;
   method: MeasurementMethod;
@@ -52,6 +57,15 @@ export interface ReferenceObject {
   kind: ReferenceObjectKind;
   description: string;
   sizeMm: number | null;
+}
+
+/** Resolution and sharpness computed in the browser, used to cross-check the AI's answer. */
+export interface ImageMetrics {
+  width: number;
+  height: number;
+  /** Variance of the Laplacian on a 512 px wide copy. Higher is sharper. */
+  sharpness: number;
+  level: "blurry" | "ok" | "sharp";
 }
 
 export interface Submission {
@@ -157,6 +171,8 @@ export interface ReconstructionJob {
 export interface ProcessedModel {
   mesh: import("../geometry/types").MeshData;
   source: "mock" | "provider";
+  /** Triangles in the provider mesh before cleanup. */
+  rawTriangleCount: number;
   /** What was done to the raw mesh, in order, for display to the user. */
   processingLog: string[];
   /** The measurement used to scale the model, if any. */
@@ -168,4 +184,32 @@ export interface ExportRecord {
   filename: string;
   overrideUsed: boolean;
   timestamp: string;
+}
+
+// ---------------------------------------------------------------------------
+// Validation state kept by the app
+// ---------------------------------------------------------------------------
+
+export type PhotoValidationStatus =
+  | "pending"
+  | "running"
+  | "accepted"
+  | "not_enough_information";
+
+export interface PhotoValidation {
+  photoId: string;
+  metrics: ImageMetrics | null;
+  status: PhotoValidationStatus;
+  result: PhotoTriageResult | null;
+  /** Where the accepted answer came from. */
+  source: "ON_DEVICE" | "IN_CLOUD" | "UNKNOWN" | null;
+  /** Plain-language note for the user (why it was escalated, or what went wrong). */
+  note: string | null;
+}
+
+export interface AssessmentState {
+  status: "idle" | "running" | "done" | "not_enough_information";
+  assessment: SubmissionAssessment | null;
+  source: "ON_DEVICE" | "IN_CLOUD" | "UNKNOWN" | "CODE" | null;
+  note: string | null;
 }

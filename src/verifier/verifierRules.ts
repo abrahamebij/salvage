@@ -27,6 +27,12 @@ export interface VerifierConfig {
   minWallThicknessMm: number;
   warnWallThicknessMm: number;
   maxUnsupportedBridgeMm: number;
+  /** Allowed relative difference between a measured side and the model's side. Initial default. */
+  proportionTolerance: number;
+  /** Differences below this many mm always pass, so tiny parts are not failed on rounding. */
+  proportionMinMm: number;
+  minTriangles: number;
+  maxTriangles: number;
 }
 
 export const DEFAULT_VERIFIER_CONFIG: VerifierConfig = {
@@ -34,6 +40,10 @@ export const DEFAULT_VERIFIER_CONFIG: VerifierConfig = {
   minWallThicknessMm: 1.2,
   warnWallThicknessMm: 1.6,
   maxUnsupportedBridgeMm: 15.0,
+  proportionTolerance: 0.1,
+  proportionMinMm: 1.0,
+  minTriangles: 100,
+  maxTriangles: 500_000,
 };
 
 /**

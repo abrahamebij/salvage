@@ -13,12 +13,16 @@ import {
 } from "lucide-react";
 
 interface CaptureScreenProps {
+  description: string;
+  onDescriptionChange: (v: string) => void;
   photos: CapturedPhoto[];
   onPhotosChange: (photos: CapturedPhoto[]) => void;
   onContinue: () => void;
 }
 
 export const CaptureScreen: React.FC<CaptureScreenProps> = ({
+  description,
+  onDescriptionChange,
   photos,
   onPhotosChange,
   onContinue,
@@ -345,6 +349,50 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
           </div>
         </div>
       )}
+
+      {/* Capture guidance and description */}
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-lg border border-[#2b2e37] bg-[#18191e] p-4">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#9ea3b0] mb-2">
+            Views we need
+          </h2>
+          <ul className="text-xs text-[#9ea3b0] space-y-1 list-disc ml-4">
+            <li>
+              <span className="text-[#f4f4f6]">Overall</span> (required): the
+              whole part on a plain background
+            </li>
+            <li>
+              <span className="text-[#f4f4f6]">Opposite side</span> (required)
+            </li>
+            <li>
+              <span className="text-[#f4f4f6]">Underside or back</span>{" "}
+              (required)
+            </li>
+            <li>Close-up of the break or missing area (recommended)</li>
+            <li>Close-up of where it mounts or mates (recommended)</li>
+          </ul>
+          <p className="mt-2 text-[11px] text-[#6b7280]">
+            Put a ruler, coin or card next to the part. Use even light and hold
+            the camera steady.
+          </p>
+        </div>
+        <div className="rounded-lg border border-[#2b2e37] bg-[#18191e] p-4">
+          <label
+            htmlFor="part-description"
+            className="block text-xs font-semibold uppercase tracking-wider text-[#9ea3b0] mb-2"
+          >
+            What is it and where is it used? (optional)
+          </label>
+          <textarea
+            id="part-description"
+            value={description}
+            onChange={(e) => onDescriptionChange(e.target.value)}
+            rows={4}
+            placeholder="e.g. Control knob from a washing machine. The shaft hole cracked."
+            className="w-full rounded bg-[#121316] border border-[#2b2e37] px-2.5 py-1.5 text-xs text-[#f4f4f6] placeholder:text-[#6b7280] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          />
+        </div>
+      </div>
 
       {/* Bottom Step Actions */}
       <div className="mt-8 pt-6 border-t border-[#2b2e37] flex items-center justify-between">
